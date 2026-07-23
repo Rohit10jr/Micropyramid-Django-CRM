@@ -27,7 +27,8 @@
         magicLinkSent = true;
       } else if (result?.type === 'failure') {
         magicLinkError = result.data?.error || 'Something went wrong. Please try again.';
-      } else if (!result) {
+      } else {
+        // 'error', 'redirect', or no result — never leave the UI silent.
         magicLinkError = 'Something went wrong. Please try again.';
       }
     };
