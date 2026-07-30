@@ -1,3 +1,10 @@
+```
+redis-server
+uv run python manage.py runserver
+uv run celery -A crm worker --loglevel=INFO --pool=solo
+pnpm run dev
+```
+
 # BottleCRM Backend - Django REST API
 
 The backend for BottleCRM, a multi-tenant CRM platform built with Django REST Framework.
@@ -16,22 +23,22 @@ The backend for BottleCRM, a multi-tenant CRM platform built with Django REST Fr
 
 ## Django Apps
 
-| App | Description |
-|-----|-------------|
-| `common` | User, Organization, Profile, Comments, Attachments, Document models |
-| `accounts` | Customer account management |
-| `leads` | Lead tracking and conversion |
-| `contacts` | Contact management |
-| `opportunity` | Sales pipeline and deal tracking |
-| `cases` | Customer support tickets |
-| `tasks` | Task management |
-| `invoices` | Invoicing system |
-| `events` | Calendar events |
-| `teams` | Team management |
-| `emails` | Email handling |
-| `planner` | Planner events |
-| `boards` | Kanban board system |
-| `marketing` | Newsletter and contact forms |
+| App           | Description                                                         |
+| ------------- | ------------------------------------------------------------------- |
+| `common`      | User, Organization, Profile, Comments, Attachments, Document models |
+| `accounts`    | Customer account management                                         |
+| `leads`       | Lead tracking and conversion                                        |
+| `contacts`    | Contact management                                                  |
+| `opportunity` | Sales pipeline and deal tracking                                    |
+| `cases`       | Customer support tickets                                            |
+| `tasks`       | Task management                                                     |
+| `invoices`    | Invoicing system                                                    |
+| `events`      | Calendar events                                                     |
+| `teams`       | Team management                                                     |
+| `emails`      | Email handling                                                      |
+| `planner`     | Planner events                                                      |
+| `boards`      | Kanban board system                                                 |
+| `marketing`   | Newsletter and contact forms                                        |
 
 ## Prerequisites
 
@@ -68,6 +75,7 @@ uv sync
 Invoice PDF generation uses WeasyPrint (a runtime dep). It requires system libraries that must be installed separately:
 
 **Ubuntu/Debian:**
+
 ```bash
 sudo apt-get install -y \
     libpango-1.0-0 \
@@ -79,11 +87,13 @@ sudo apt-get install -y \
 ```
 
 **macOS:**
+
 ```bash
 brew install pango cairo libffi gdk-pixbuf
 ```
 
 **Fedora/CentOS:**
+
 ```bash
 sudo dnf install -y \
     pango \
@@ -220,12 +230,12 @@ PostgreSQL RLS provides database-level tenant isolation as defense-in-depth.
 
 #### Protected Tables (24 total)
 
-| Category | Tables |
-|----------|--------|
-| Core Business | `lead`, `accounts`, `contacts`, `opportunity`, `case`, `task`, `invoice` |
-| Supporting | `comment`, `attachments`, `document`, `teams`, `activity`, `tags`, `address`, `solution` |
-| Boards | `board`, `board_column`, `board_task`, `board_member` |
-| Other | `apiSettings`, `account_email`, `emailLogs`, `invoice_history`, `security_audit_log` |
+| Category      | Tables                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| Core Business | `lead`, `accounts`, `contacts`, `opportunity`, `case`, `task`, `invoice`                 |
+| Supporting    | `comment`, `attachments`, `document`, `teams`, `activity`, `tags`, `address`, `solution` |
+| Boards        | `board`, `board_column`, `board_task`, `board_member`                                    |
+| Other         | `apiSettings`, `account_email`, `emailLogs`, `invoice_history`, `security_audit_log`     |
 
 #### Configuration
 
@@ -280,6 +290,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO crm_app;
 ```
 
 Update `.env`:
+
 ```env
 DBUSER=crm_app
 DBPASSWORD=your_secure_password
@@ -392,6 +403,7 @@ uv lock --upgrade
 ### Creating a New App
 
 1. Create the app:
+
    ```bash
    uv run python manage.py startapp myapp
    ```
@@ -399,6 +411,7 @@ uv lock --upgrade
 2. Add to `INSTALLED_APPS` in `crm/settings.py`
 
 3. Create models inheriting from `BaseModel`:
+
    ```python
    from common.base import BaseModel
    from common.models import Org
@@ -409,6 +422,7 @@ uv lock --upgrade
    ```
 
 4. Always filter queries by organization:
+
    ```python
    queryset = MyModel.objects.filter(org=request.profile.org)
    ```
@@ -421,21 +435,21 @@ uv lock --upgrade
 
 ## Environment Variables Reference
 
-| Variable | Description |
-|----------|-------------|
-| `SECRET_KEY` | Django secret key |
-| `ENV_TYPE` | Environment type (`dev` or `prod`) |
-| `DBNAME` | PostgreSQL database name |
-| `DBUSER` | PostgreSQL username |
-| `DBPASSWORD` | PostgreSQL password |
-| `DBHOST` | PostgreSQL host |
-| `DBPORT` | PostgreSQL port |
-| `DEFAULT_FROM_EMAIL` | Default sender email |
-| `ADMIN_EMAIL` | Admin notification email |
-| `CELERY_BROKER_URL` | Redis URL for Celery broker |
-| `CELERY_RESULT_BACKEND` | Redis URL for Celery results |
-| `DOMAIN_NAME` | Application domain |
-| `SWAGGER_ROOT_URL` | Swagger documentation root URL |
+| Variable                | Description                        |
+| ----------------------- | ---------------------------------- |
+| `SECRET_KEY`            | Django secret key                  |
+| `ENV_TYPE`              | Environment type (`dev` or `prod`) |
+| `DBNAME`                | PostgreSQL database name           |
+| `DBUSER`                | PostgreSQL username                |
+| `DBPASSWORD`            | PostgreSQL password                |
+| `DBHOST`                | PostgreSQL host                    |
+| `DBPORT`                | PostgreSQL port                    |
+| `DEFAULT_FROM_EMAIL`    | Default sender email               |
+| `ADMIN_EMAIL`           | Admin notification email           |
+| `CELERY_BROKER_URL`     | Redis URL for Celery broker        |
+| `CELERY_RESULT_BACKEND` | Redis URL for Celery results       |
+| `DOMAIN_NAME`           | Application domain                 |
+| `SWAGGER_ROOT_URL`      | Swagger documentation root URL     |
 
 ## Troubleshooting
 
