@@ -10,7 +10,28 @@ Defects found while producing [`api_reference.md`](api_reference.md) by reading 
 | ✅ **Confirmed (source)** | The defective code was read directly and the defect is unambiguous |
 | ⚠️ **Reported** | Identified during the documentation sweep, consistent with the code read, but not independently reproduced |
 
-Nothing in this list has been fixed. No application code was modified.
+These findings were documented against the pre-merge code. Since then, **`origin/master` was merged in (commit `483256e`)** and upstream had independently fixed some of them — see [Resolved by the upstream merge](#resolved-by-the-upstream-merge) below for the verified deltas. Everything else in this list remains as documented; nothing here was fixed by this doc's author.
+
+---
+
+## Resolved by the upstream merge
+
+Merging `origin/master` into `local-dev-setup` brought in upstream fixes that overlap this list. **Verified against the merged code** (not just commit messages):
+
+| Bug | Status | Evidence in the merged code |
+|---|---|---|
+| [22](#bug-22) — JWT revocation | ✅ **Resolved** | `rest_framework_simplejwt.token_blacklist` now in `INSTALLED_APPS` (`crm/settings.py:37`, with a comment that `BLACKLIST_AFTER_ROTATION` was silently a no-op without it — the exact defect); refresh tokens are **single-use + blacklisted on rotation** (`common/views/auth_views.py:422`); the dead `SessionToken` model was **removed** (migration `0029_delete_sessiontoken`). *Residual:* `ACCESS_TOKEN_LIFETIME` is still 1h (`settings.py:334`) — instant access-token revocation wasn't added, so the "shorten to 5–10 min" suggestion is the only open piece. |
+| [5](#bug-5) — dead `created_by` check | 🟡 **Partial (invoices only)** | `has_invoice_object_access` (`invoices/permissions.py`) uses `invoice.created_by_id == request.user.id`, and its docstring **explicitly documents** the `request.profile == created_by` bug. Still present (17 sites) in accounts / contacts / opportunity / leads. |
+| [10](#bug-10) — 500 instead of 404 | 🟡 **Partial (invoices only)** | `get_invoice_or_error` (`invoices/permissions.py`) returns **404** for an unknown or other-org invoice. Cases / accounts / contacts / etc. still 500 on a bad pk. |
+| — Invoice authorization gaps (upstream issue #698) | ✅ **Resolved** | `send` / `mark-paid` / `duplicate` / line-items / payments / comments / attachments now route through `get_invoice_or_error`; several previously **skipped** the permission check. Adjacent to bugs 5/10; not separately numbered here. |
+
+**Not addressed by the merge (still open):**
+
+- [4](#bug-4) / [30](#bug-30) — RLS was *optimized* (re-stamp migration `0028`), but the view-level org-filter gaps remain: `contacts POST /<pk>/` is still `Contact.objects.get(pk=pk)` with no org filter (`contacts/views.py:569`).
+- [9](#bug-9) — contacts `?city` (still `address__city__icontains` → `FieldError`, `views.py:67`) and `?assigned_to` (still `.get()` into `__in`, `:74`) are unchanged; the merge only fixed *name* search.
+- All other bugs (1–3, 6–8, 11–21, 23–29, 31–33) — untouched by this merge.
+
+> Also note [bug 4](#bug-4)'s earlier premise was corrected independently of the merge: RLS **is** active (migrations + `common/rls`, `FORCE`d), so the cross-tenant risk is real only when the app runs as a DB **superuser** (default `DBUSER=postgres`), not because "RLS doesn't exist."
 
 ---
 
