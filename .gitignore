@@ -64,6 +64,7 @@ frontend/package-lock.json
 # Logs
 logs/
 *.log
+*.log.*
 
 # Docker local overrides
 .env.docker.local

@@ -189,6 +189,12 @@ LOGGING = {
             "format": "%(asctime)s | %(levelname)s | %(message)s",
             "datefmt": "%Y-%m-%d %H:%M:%S",
         },
+        "request_file": {
+            # asctime-based (NOT server_time) so the file handler never hits the
+            # broken-pipe formatter crash — see bug_list.md bug 21.
+            "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
+        },
     },
     "handlers": {
         "console": {
@@ -212,8 +218,21 @@ LOGGING = {
             "class": "django.utils.log.AdminEmailHandler",
         },
         "logfile": {
-            "class": "logging.FileHandler",
+            # Rotating: caps server.log at 5 MB, then rolls over to
+            # server.log.1 … server.log.3 (oldest deleted). Never grows past
+            # ~20 MB total. Timestamped every line via the request_file formatter.
+            "level": "INFO",
+            "class": "logging.handlers.RotatingFileHandler",
             "filename": "server.log",
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 3,
+            "formatter": "request_file",
+            "encoding": "utf-8",
+            # delay=True: open the file only on first write, so the reloader
+            # PARENT process (which never emits a django.server record) never
+            # opens server.log. Only the request-serving CHILD owns it, so the
+            # rollover rename doesn't hit Windows' "file in use" error.
+            "delay": True,
         },
         "security_audit": {
             "class": "logging.FileHandler",
@@ -223,15 +242,21 @@ LOGGING = {
     },
     "loggers": {
         "django": {
+            # NOTE: "logfile" is intentionally NOT here. The rotating file is
+            # attached only to the "django.server" logger below, so only the
+            # request-serving child process ever opens server.log — otherwise
+            # the reloader parent holds a second handle and the Windows
+            # rollover rename fails with PermissionError (WinError 32).
             "handlers": [
                 "console",
                 "console_debug_false",
-                "logfile",
             ],
             "level": "INFO",
         },
         "django.server": {
-            "handlers": ["django.server"],
+            # console (unchanged) + rotating file, so every request line is
+            # persisted with a timestamp and survives a crash.
+            "handlers": ["django.server", "logfile"],
             "level": "INFO",
             "propagate": False,
         },
