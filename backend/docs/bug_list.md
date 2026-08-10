@@ -72,6 +72,9 @@ Merging `origin/master` into `local-dev-setup` brought in upstream fixes that ov
 | [31](#bug-31) | 🟠 Medium | Access control | `GET /api/leads/<pk>/` appends a `User` (not a Profile ID) to the access list — a lead's own creator is wrongly denied |
 | [32](#bug-32) | 🟡 Medium | Data integrity | Soft-deleted lead pipelines stay readable/writable by ID — detail & stage endpoints skip the `is_active` filter the list enforces |
 | [33](#bug-33) | 🟢 Minor | Concurrency | Task-move WIP-limit check is not concurrency-safe — simultaneous moves can push a stage over its limit |
+| [34](#bug-34) | 🟢 Minor | Filtering / TZ | Account list `created_at` filter feeds a naive datetime under `USE_TZ=True` — `RuntimeWarning` on every filtered request + off-by-offset day boundary |
+| [35](#bug-35) | 🟡 Medium | Error handling | `DELETE /api/accounts/<pk>/` 500s (`ProtectedError`) when the account has invoices/estimates — should be a clean 409/400 |
+| [36](#bug-36) | 🟡 Medium | Error handling | `POST /api/cases/escalation-policies/` 500s (`IntegrityError`) on a duplicate `(org, priority)` — uniqueness check races the DB constraint under the create multi-submit; should be 409/400 |
 
 ---
 
@@ -912,6 +915,117 @@ The handler is wrapped in `@transaction.atomic` (`:253`), which makes each move 
 
 ---
 
+<a id="bug-34"></a>
+## 34. 🟢 Account list `created_at` filter passes a naive datetime under `USE_TZ=True`
+
+✅ **Confirmed (live)** — `backend/accounts/views.py:90-97`
+
+The accounts list view forwards the raw date string straight into the ORM with no parsing or timezone handling:
+
+```python
+if params.get("created_at__gte"):
+    queryset = queryset.filter(created_at__gte=params.get("created_at__gte"))   # "2025-08-01" (str)
+if params.get("created_at__lte"):
+    queryset = queryset.filter(created_at__lte=params.get("created_at__lte"))
+```
+
+`Account.created_at` is a `DateTimeField` and the project runs with `USE_TZ=True`, so Django coerces `"2025-08-01"` into a **naive** `datetime(2025, 8, 1, 0, 0)` and emits, on **every filtered request**:
+
+```
+RuntimeWarning: DateTimeField Account.created_at received a naive datetime
+(2025-08-01 00:00:00) while time zone support is active.
+  .../django/db/models/fields/__init__.py:1670: warnings.warn(...)
+```
+
+**Effect.** Two problems, both low-severity:
+1. **Wrong day boundary.** Django interprets the naive value in the **default `TIME_ZONE`**, not the user's, so the `>=`/`<=` cut-offs land at that zone's midnight — off by the UTC offset from what the user picked. Rows created in the boundary window can be wrongly included/excluded. (The filter still broadly *works* — verified 200 with filtered results — the edges are just imprecise.)
+2. **Log noise.** A `RuntimeWarning` (with stack context) is written for each request, the same class of "benign event floods the log" as [bug 21](#bug-21).
+
+Contrast: contacts' date filter was verified working without this warning — so the parsing differs per app; accounts is the one passing an unparsed string.
+
+**Fix.** Parse the input and make it timezone-aware before filtering — e.g. validate `created_at__gte`/`created_at__lte` through a `DateField`/`DateTimeField` serializer (also fixes the [bug 19](#bug-19) class where a bad date 500s), then `timezone.make_aware(...)`; or filter on the date part explicitly (`created_at__date__gte=…`) so a plain `YYYY-MM-DD` is compared as a date, not a naive datetime. Apply the same fix to any sibling list view that forwards `created_at__*` unparsed.
+
+---
+
+<a id="bug-35"></a>
+## 35. 🟡 `DELETE /api/accounts/<pk>/` 500s on an account that has invoices or estimates
+
+✅ **Confirmed (live)** — `backend/accounts/views.py:443`
+
+The account delete handler calls `self.object.delete()` with no exception handling:
+
+```python
+def delete(self, request, pk, format=None):
+    self.object = self.get_object(pk)
+    ...                                  # org-match check, then a correct owner/admin check
+    self.object.delete()                 # ← :443, unguarded
+    return Response({"error": False, "message": "Account Deleted Successfully."}, status=200)
+```
+
+But two models reference `Account` with **`on_delete=models.PROTECT`**:
+
+| Model | FK | Location |
+|---|---|---|
+| `Invoice` | `account` | `backend/invoices/models.py:192-194` |
+| `Estimate` | `account` | `backend/invoices/models.py:983-985` |
+
+So deleting an account that has **any** invoice or estimate raises `django.db.models.deletion.ProtectedError`, which is uncaught → **HTTP 500**. Verified live:
+
+```
+DELETE /api/accounts/d9f977c5-…/  ->  500
+ProtectedError: Cannot delete some instances of model 'Account' because they are referenced
+through protected foreign keys: 'Invoice.account', 'Estimate.account'.
+  {<Invoice: INV-20260315-0044>, … (7 invoices), <Estimate: EST-20260712-0010>, … (2 estimates)}
+```
+
+**Effect.** Any account that has ever been invoiced (a normal state for a real customer) **cannot be deleted through the API**, and instead of a clear "this account has invoices" message the caller gets a 500 (a ~130 KB Django debug page with `DEBUG=True`; an opaque 500 in production). The `PROTECT` itself is correct — you *shouldn't* silently cascade-delete a customer's financial records — but the endpoint must **handle** the protection, not crash on it.
+
+**Note — the permission check here is the *correct* form** (unlike [bug 5](#bug-5)): `:435` compares `request.profile.user != self.object.created_by` (User-to-User). So this bug is purely the unhandled `ProtectedError`, not the ownership logic.
+
+**Fix.** Catch `ProtectedError` and return a clean 409 (or 400) that names the blockers:
+
+```python
+from django.db.models import ProtectedError
+
+try:
+    self.object.delete()
+except ProtectedError as exc:
+    return Response(
+        {"error": True,
+         "errors": "Cannot delete this account because it has related invoices or estimates. "
+                   "Deactivate it instead, or remove/reassign those records first."},
+        status=status.HTTP_409_CONFLICT,
+    )
+```
+
+Consider offering **soft-delete/deactivate** (`is_active=False`) as the account-level equivalent of what the frontend's `deactivate` action already does — that's almost always the intended "delete" for a customer with history. The same unguarded-`delete()` pattern likely recurs in the other detail views (contacts, opportunities, leads, cases); audit them for `PROTECT`ed relations too.
+
+---
+
+<a id="bug-36"></a>
+## 36. 🟡 `POST /api/cases/escalation-policies/` 500s on a duplicate `(org, priority)`
+
+✅ **Confirmed (live)** — `backend/cases/escalation_views.py:62`
+
+Escalation policies are **one per priority** — a DB unique constraint `uniq_escalation_policy_per_org_priority` on `(org, priority)` (`cases/models.py:680`). When a create targets a priority that already has a policy, the view's `serializer.save(org=org)` runs the `INSERT`, Postgres raises `IntegrityError` (`psycopg2.errors.UniqueViolation`), and it is **uncaught** → HTTP **500** (a ~237 KB debug page). Verified live:
+
+```
+POST /api/cases/escalation-policies/  ->  500
+IntegrityError: duplicate key value violates unique constraint
+"uniq_escalation_policy_per_org_priority"
+DETAIL: Key (org_id, priority)=(296e69af-…, Low) already exists.
+```
+
+**Why it's inconsistent (400 sometimes, 500 others) — a uniqueness TOCTOU exposed by the multi-submit.** A same-priority create *sometimes* returns a clean `400` (a serializer-level uniqueness check), but that check isn't concurrency-safe. The frontend create button **double-submits** ([frontend #7](../../frontend/docs/frontend_issues.md)), firing two identical POSTs near-simultaneously: both pass the serializer check (neither transaction sees the other yet), both attempt the `INSERT`, and the **second violates the DB constraint** → the unhandled 500. Serialized/single duplicates hit the validator and get the clean 400; raced duplicates fall through to the DB error.
+
+**Effect.** A duplicate-priority create — from the double-submit race *or* a direct API call — returns a 500 instead of a clear "a policy for this priority already exists." Same class as [bug 35](#bug-35) (unhandled DB error → 500). The UI's "missing policies" list should also stop the admin from picking an already-used priority.
+
+**Fix.** Wrap the insert in `try/except IntegrityError` (inside `transaction.atomic()` so the transaction isn't left broken) and return **409 Conflict** (or 400) with a clear message; or use `get_or_create`/`update_or_create` keyed on `(org, priority)`. Fix the create multi-submit ([frontend #7](../../frontend/docs/frontend_issues.md)) so the racing duplicate isn't sent at all. The `PUT`/edit path is unaffected (priority is frozen post-create).
+
+> **Reference implementation already in the codebase:** the **inbound-mailbox** create (`cases/mailbox_views.py`) has the *same* `(org, address)` unique constraint, and a duplicate create there returns a clean **400** even under the identical double-submit (confirmed live: `POST /api/cases/mailboxes/` → `201` then `400`, no 500). So escalation just needs to mirror what mailboxes already do.
+
+---
+
 ## Typos & cosmetic string fixes (PR checklist)
 
 Trivial spelling fixes in user-facing strings — **not counted among the numbered bugs above**. None affect behaviour (the frontend keys off `error`/status, not message text — verified), so they're safe find-and-replace changes. Grouped here as a checklist for a cleanup PR.
@@ -922,6 +1036,7 @@ Trivial spelling fixes in user-facing strings — **not counted among the number
 | `Successfuly` | `Successfully` | `contacts/views.py:253` |
 | `doesnot` (in *"User company doesnot match with header…."*) | `does not` | `accounts/views.py:286`, `:431`, `:458` · `contacts/views.py:285`, `:529` · `common/views/user_views.py:302` · `common/views/document_views.py:275`, `:321` · `opportunity/views/opportunity_views.py:362`, `:524`, `:575`, `:678` · `cases/views.py:397`, `:551`, `:595`, `:742` · `leads/views/lead_views.py:543` |
 | `recieved_email` | `received_email` | `accounts/models.py:119` — ⚠️ see note |
+| `compaign` | `campaign` | `common/utils.py` → `LEAD_SOURCE` value — ⚠️ **functional, not cosmetic**: the source is stored as `"compaign"` while the UI filters `source=campaign`, so the **Campaign source filter matches no leads**. Fixing needs a data migration for existing rows (and the seed data uses the misspelled value). |
 
 **Notes**
 
