@@ -34,12 +34,40 @@ Companion docs: [`bug_list.md`](bug_list.md) · [`api_test_log.md`](api_test_log
 - **Bug 22 (JWT revocation / logout)** — upstream added `POST /api/auth/logout/` that revokes the refresh token, on top of the previously-merged `token_blacklist`. *Resolved upstream.*
 - **Bug 5 (dead ownership check), Bug 8 (comment drop), Bug 9/10 (filters / 404), attachment-auth (Bug 4/18)** — the permission/comment/attachment/param-validation refactors likely address these; **verifying against new code**.
 
-## Fixes applied on `upstream-fixes`
+## Fixes applied on `upstream-fixes` (10 commits, local only — nothing pushed)
 
-1. **`fix(rls)`** — exempt the four still-gated public routes the upstream rework missed: `/schema/`, `/healthz/`, `/api/cases/inbound/`, `/api/leads/create-from-site/`. This restores the docs UI (swagger/redoc), health probes, the inbound-email webhook, and website lead-capture. (`backend/common/middleware/rls_context.py`.)
+Each is a single granular commit (see `git log master..upstream-fixes`).
 
-_(more fixes appended as they land — see `git log upstream-fixes`.)_
+**Backend**
+1. `fix(rls)` — exempt `/schema/` (raw OpenAPI doc → restores swagger/redoc), `/healthz/`, `/api/cases/inbound/` (inbound-email webhook), `/api/leads/create-from-site/`. The upstream EXEMPT_PATHS rework missed these four. (bugs 1/2/3/23 remainder)
+2. `fix(accounts)` — account `DELETE` returns **409**, not 500, when `PROTECT`ed invoices/estimates block it. (bug 35)
+3. `fix(leads)` — comment/attachment `POST` uses org-scoped `get_object_or_404` → **404** not 500 on an unknown lead. (bug 10)
+4. `fix(leads)` — pipeline detail / stage-create / stage-reorder now filter `is_active=True`, so soft-deleted pipelines aren't readable/writable by id. (bug 32)
+5. `fix(opportunity)` — kanban-move creator check compares **user ids** (was Profile == User → always false). (bug-5 class, spotted during verification)
+6. `fix(api-settings)` — list serializer includes `id` so rows can be edited/deleted. (bug 27, id half)
+7. `fix(accounts)` — `created_at` range filtered on `__date__gte/lte` → no naive-datetime warning, tz-correct, inclusive end day. (bug 34)
+8. `fix(tasks)` — task-move WIP check locks the stage with `select_for_update()` inside the atomic block. (bug 33)
+
+**Frontend**
+9. `fix(tasks)` — New Task form guarded against double-submit (submit disabled while in flight). (#7 remainder — routing/settings forms were already guarded upstream)
+10. `fix(custom-fields)` — panel reseed no longer wipes unsaved input on an unrelated `invalidateAll`. (#24, data-loss half)
 
 ## Verification results
 
-_To be completed from the re-verification pass — each recorded bug marked **Resolved upstream** / **Still open (fixed here)** / **Still open (deferred, needs discussion)**._
+Every recorded issue was re-checked against the **new** code (two background agents).
+
+### ✅ Resolved by the upstream overhaul — no action needed
+- **Backend:** bug 5 (dead ownership → now `user_id == created_by_id`), bug 8 (comment-drop), bug 9 (contacts filters), bug 14 (`webhook_secret` now `write_only`), bug 29 (accounts PUT order), bug 31 (leads access User/Profile), bug 36 (escalation duplicate → serializer 400).
+- **Frontend:** #16 (goals gate now uses server `data.can_edit`), #1 (live comment UI posts via server action; the localStorage `api.js` path survives only as dead code), #22 (Salesforce settings pages removed).
+- **Infra:** the notification **SSE stream was replaced with polling** — the root of the `UND_ERR_HEADERS_TIMEOUT` dev-server hang is gone.
+
+### 🔧 Still open — fixed here (on `upstream-fixes`)
+bugs 1/2/3/23, 10, 27 (id), 32, 33, 34, 35, the opportunity-kanban RBAC bug; frontend #7, #24.
+
+### ⏭️ Still open — deferred (needs your call or a bigger change)
+- **bug 27 `apikey` exposure** — the list still returns `apikey` in plaintext to any member; gating/masking it could break a UI that shows the key to admins. Your call.
+- **`compaign` typo** (`common/utils.py` LEAD_SOURCE) — fixing the stored value needs a data migration for existing rows. Discuss.
+- **bug 12** (`per_page`/`page_number` ignore `limit`) — part of the pagination tech-debt (#25/#26), a coordinated breaking change — outside the "safe" scope you chose.
+- **frontend #26** (routing condition *Value* is free-text for known-choice fields) — needs per-field choice-list wiring; a design decision.
+- **Typos** `sucessfully` (×4) and `doesnot` (×2 remaining) — cosmetic, safe find-replace; left for a quick typo PR.
+- **Broader frontend UX/perf** (#8 over-fetch, #10–15, #17–21, #23, #25) — larger reworks / UX polish; the frontend rewrite may have shifted some, not individually re-verified.
