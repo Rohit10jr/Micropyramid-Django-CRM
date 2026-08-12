@@ -757,6 +757,21 @@ class MagicLinkRequestView(APIView):
             ip_address=request.META.get("REMOTE_ADDR"),
         )
 
+        # Dev convenience: print the clean sign-in link / code to the runserver
+        # terminal so it can be copied without quoted-printable email artifacts.
+        if settings.DEBUG:
+            if delivery == "code":
+                print(
+                    f"\n{'=' * 72}\n  DEV OTP CODE ({email}): {raw_code}\n{'=' * 72}\n",
+                    flush=True,
+                )
+            else:
+                _dev_url = f"{settings.FRONTEND_URL}/login/verify?token={token_obj.token}"
+                print(
+                    f"\n{'=' * 72}\n  DEV MAGIC LINK ({email}):\n  {_dev_url}\n{'=' * 72}\n",
+                    flush=True,
+                )
+
         # Send email via Celery. Pass raw_code only when delivery is "code".
         send_magic_link_email.delay(str(token_obj.id), raw_code=raw_code)
 
