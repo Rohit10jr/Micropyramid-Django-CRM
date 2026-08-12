@@ -54,3 +54,12 @@ class OpportunityLineItemAdmin(admin.ModelAdmin):
     search_fields = ("name", "description", "opportunity__name")
     ordering = ("-created_at",)
     autocomplete_fields = ("product", "opportunity")
+
+
+# Dev convenience: register any of this app's models not explicitly registered
+# above, so every model is browsable in the Django admin during local dev.
+from django.apps import apps as _apps  # noqa: E402
+
+for _model in _apps.get_app_config("opportunity").get_models():
+    if not admin.site.is_registered(_model):
+        admin.site.register(_model)

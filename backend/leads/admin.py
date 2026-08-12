@@ -11,3 +11,12 @@ class LeadAdmin(admin.ModelAdmin):
     # A bare ModelAdmin would let a staff user flip it on a real lead,
     # putting that lead in scope for the next clear-sample-data call.
     readonly_fields = ("is_sample",)
+
+
+# Dev convenience: register any of this app's models not explicitly registered
+# above, so every model is browsable in the Django admin during local dev.
+from django.apps import apps as _apps  # noqa: E402
+
+for _model in _apps.get_app_config("leads").get_models():
+    if not admin.site.is_registered(_model):
+        admin.site.register(_model)

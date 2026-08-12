@@ -45,3 +45,12 @@ class BoardTaskAdmin(admin.ModelAdmin):
     search_fields = ("title", "description")
     raw_id_fields = ("column", "account", "contact", "opportunity")
     filter_horizontal = ("assigned_to",)
+
+
+# Dev convenience: register any of this app's models not explicitly registered
+# above, so every model is browsable in the Django admin during local dev.
+from django.apps import apps as _apps  # noqa: E402
+
+for _model in _apps.get_app_config("tasks").get_models():
+    if not admin.site.is_registered(_model):
+        admin.site.register(_model)
