@@ -148,6 +148,15 @@ class DocumentListView(APIView, LimitOffsetPagination):
             "documents_inactive": documents_inactive,
             "offset": offset,
         }
+        # Additive DRF-shape aliases for the combined document list: /v2
+        # renders active + inactive as one list, so `results` is that
+        # concatenation and `count` its total, matching /api/invoices/.
+        # Legacy `documents_active`/`documents_inactive` keys are untouched.
+        context["results"] = documents_active + documents_inactive
+        context["count"] = (
+            queryset_documents_active.count()
+            + queryset_documents_inactive.count()
+        )
 
         context["users"] = ProfileSerializer(profiles, many=True).data
         context["status_choices"] = Document.DOCUMENT_STATUS_CHOICE

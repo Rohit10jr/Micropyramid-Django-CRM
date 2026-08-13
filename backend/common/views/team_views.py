@@ -52,8 +52,9 @@ class TeamsListView(APIView, LimitOffsetPagination):
             offset = 0
         context["per_page"] = self.limit or 10
         context["page_number"] = (self.offset // (self.limit or 10)) + 1
-        context.update({"teams_count": self.count, "offset": offset})
+        context.update({"teams_count": self.count, "count": self.count, "offset": offset})
         context["teams"] = teams
+        context["results"] = teams
         return context
 
     @extend_schema(

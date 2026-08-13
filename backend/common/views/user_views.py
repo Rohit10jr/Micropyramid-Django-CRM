@@ -261,6 +261,13 @@ class UsersListView(APIView, LimitOffsetPagination):
             "inactive_users": inactive_users,
             "offset": offset,
         }
+        # Intentionally NOT given a single `results`/`count` envelope: /api/users/
+        # returns two co-equal lists (active people and deactivated people), each
+        # paginated independently, and /v2/team renders them as separate sections
+        # with a stat ("tokens on deactivated") that reads the inactive bucket on
+        # its own. A merged envelope would be two independently-paginated pages
+        # concatenated under one total -- a shape no honest paginator can read --
+        # so the buckets stay the interface here.
 
         context["admin_email"] = settings.ADMIN_EMAIL
         context["roles"] = ROLES

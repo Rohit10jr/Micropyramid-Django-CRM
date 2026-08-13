@@ -251,6 +251,12 @@ class AccountsListView(APIView, LimitOffsetPagination):
             "open_accounts": accounts_active,
             "open_accounts_count": queryset_active.count(),
         }
+        # Additive DRF-shape aliases for the primary (active) account list:
+        # same page of rows under `results`, same total under `count`,
+        # matching /api/invoices/. Legacy `active_accounts`/`closed_accounts`
+        # keys are untouched.
+        context["results"] = accounts_active
+        context["count"] = queryset_active.count()
 
         # Inactive accounts
         queryset_inactive = queryset.filter(is_active=False)

@@ -237,6 +237,11 @@ class OpportunityListView(APIView, LimitOffsetPagination):
             }
         )
         context["opportunities"] = opportunities
+        # Additive DRF-shape aliases: expose the same page of rows under
+        # `results` and the same total under `count`, matching /api/invoices/.
+        # Legacy `opportunities`/`opportunities_count` keys are untouched.
+        context["results"] = opportunities
+        context["count"] = self.count
         context["accounts_list"] = AccountSerializer(accounts, many=True).data
         context["contacts_list"] = ContactSerializer(contacts, many=True).data
         context["tags"] = TagsSerializer(

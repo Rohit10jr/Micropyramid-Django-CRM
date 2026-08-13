@@ -191,6 +191,11 @@ class TaskListView(APIView, LimitOffsetPagination):
                 "tasks_count": self.count,
                 "offset": offset,
                 "tasks": tasks,
+                # Additive DRF-shape aliases: same page of rows under `results`
+                # and same total under `count`, matching /api/invoices/. Legacy
+                # `tasks`/`tasks_count` keys are untouched.
+                "results": tasks,
+                "count": self.count,
             }
         )
 

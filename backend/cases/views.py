@@ -253,10 +253,12 @@ class CaseListView(APIView, LimitOffsetPagination):
         context.update(
             {
                 "cases_count": self.count,
+                "count": self.count,
                 "offset": offset,
             }
         )
         context["cases"] = cases
+        context["results"] = cases
         context["status"] = STATUS_CHOICE
         context["priority"] = PRIORITY_CHOICE
         context["type_of_case"] = CASE_TYPE

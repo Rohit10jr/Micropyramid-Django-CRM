@@ -77,7 +77,9 @@ class SalesGoalListView(APIView, LimitOffsetPagination):
         return Response(
             {
                 "goals": serializer.data,
+                "results": serializer.data,
                 "goals_count": total_count,
+                "count": total_count,
                 "offset": offset,
                 "per_page": self.get_limit(request),
             }

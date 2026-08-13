@@ -200,6 +200,11 @@ class LeadListView(APIView, LimitOffsetPagination):
             "open_leads": open_leads,
             "offset": offset,
         }
+        # Additive DRF-shape aliases for the primary (open) lead list: same
+        # page of rows under `results`, same total under `count`, matching
+        # /api/invoices/. Legacy `open_leads`/`close_leads` keys are untouched.
+        context["results"] = open_leads
+        context["count"] = self.count
         context["totals"] = self.get_totals(queryset_open)
 
         queryset_close = queryset.filter(status="closed")
