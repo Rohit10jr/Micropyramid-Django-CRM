@@ -44,7 +44,7 @@ import { viewerRole } from './organization.js';
 export async function getTags({ cookies }) {
   const resp = await apiRequest('/tags/?include_archived=true', {}, { cookies });
   return {
-    tags: resp.tags ?? [],
+    tags: resp.results ?? resp.tags ?? [],
     totals: resp.totals ?? { count: 0, active: 0, unused: 0 },
     can_edit: viewerRole(cookies) === 'ADMIN'
   };

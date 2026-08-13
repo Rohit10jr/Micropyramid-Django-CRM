@@ -127,6 +127,8 @@ class TagsListView(APIView, LimitOffsetPagination):
                 fields={
                     "tags_count": serializers.IntegerField(),
                     "tags": TagsSerializer(many=True),
+                    "count": serializers.IntegerField(),
+                    "results": TagsSerializer(many=True),
                     "totals": serializers.DictField(),
                 },
             )
@@ -143,6 +145,10 @@ class TagsListView(APIView, LimitOffsetPagination):
             {
                 "tags_count": len(rows),
                 "tags": rows,
+                # Additive DRF-shape aliases (bug 25): same rows under `results`,
+                # same total under `count`. Legacy `tags`/`tags_count` kept.
+                "results": rows,
+                "count": len(rows),
                 "totals": _tag_totals(request.profile.org),
             }
         )

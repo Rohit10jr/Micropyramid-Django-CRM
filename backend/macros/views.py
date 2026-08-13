@@ -111,6 +111,7 @@ class MacroListCreateView(APIView):
         return Response(
             {
                 "results": MacroSerializer(qs, many=True).data,
+                "count": qs.count(),
                 "totals": totals,
                 # The supported set is server-owned (macros/render.py); the
                 # reference card renders exactly what the renderer expands.
