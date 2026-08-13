@@ -67,17 +67,29 @@ class BusinessCalendarView(APIView):
 
     permission_classes = (IsAuthenticated, HasOrgContext)
 
-    def get(self, request, *args, **kwargs):
-        cal = _get_or_create_default(request.profile.org)
+    def get(self, request, pk=None, *args, **kwargs):
+        if pk is not None:
+            cal = get_object_or_404(
+                BusinessCalendar, pk=pk, org=request.profile.org
+            )
+        else:
+            cal = _get_or_create_default(request.profile.org)
         return Response(BusinessCalendarSerializer(cal).data)
 
-    def put(self, request, pk, *args, **kwargs):
+    def put(self, request, pk=None, *args, **kwargs):
         if not is_org_admin(request.profile):
             return Response(
                 {"error": "Only admins can update business hours."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        cal = get_object_or_404(BusinessCalendar, pk=pk, org=request.profile.org)
+        # `pk=None` = the no-pk `/calendar/` route -> the org default. A required
+        # positional `pk` here used to make `PUT /calendar/` 500 with a TypeError.
+        if pk is not None:
+            cal = get_object_or_404(
+                BusinessCalendar, pk=pk, org=request.profile.org
+            )
+        else:
+            cal = _get_or_create_default(request.profile.org)
         serializer = BusinessCalendarSerializer(cal, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
