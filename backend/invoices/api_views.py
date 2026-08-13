@@ -2066,15 +2066,21 @@ class RevenueReportView(APIView):
         end_date = request.GET.get("end_date")
         group_by = request.GET.get("group_by", "month")  # day, week, month, year
 
-        if not start_date:
-            start_date = timezone.localdate() - timedelta(days=365)
-        else:
-            start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
+        try:
+            if not start_date:
+                start_date = timezone.localdate() - timedelta(days=365)
+            else:
+                start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
 
-        if not end_date:
-            end_date = timezone.localdate()
-        else:
-            end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d").date()
+            if not end_date:
+                end_date = timezone.localdate()
+            else:
+                end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d").date()
+        except ValueError:
+            return Response(
+                {"error": True, "errors": "Invalid date; expected format YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         from django.db.models.functions import (
             TruncDay,
