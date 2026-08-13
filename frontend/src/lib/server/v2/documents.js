@@ -32,11 +32,11 @@
  * server checks only auth + org), so the page does not gate the Upload button.
  *
  * WHAT THE MOCK ASSUMED THAT THE API SHAPES DIFFERENTLY
- * - `GET /api/documents/` returns two separately paginated envelopes
+ * - `GET /api/documents/` still exposes two legacy per-status envelopes
  *   (`documents_active` / `documents_inactive`) plus a `users` list, a v1
- *   artefact. `listDocuments` flattens both into the one list the page reads
- *   and recomputes the totals here (there is no summary endpoint), never a
- *   second query.
+ *   artefact, but now also returns the standard `results` envelope, the two
+ *   merged. `listDocuments` reads that one list and recomputes the totals here
+ *   (there is no summary endpoint), never a second query.
  * - `shared_to` is a nested `ProfileSerializer`; `toDoc` collapses each to
  *   `{ id, name }`. `created_by` is a `UserSerializer` (its `id` is the *user*
  *   id, which is what `can_write` compares the JWT `user_id` against).
@@ -170,15 +170,14 @@ function computeTotals(docs) {
 }
 
 /**
- * The documents list. `limit=1000` fetches the whole (small) set through both
- * paginated envelopes so the totals cover every row. The backend has already
- * scoped the rows to the org and, for a non-admin, to what `_visible_to`
- * allows, so every row returned here is one the viewer may open.
+ * The documents list. `limit=1000` fetches the whole (small) set so the totals
+ * cover every row. The backend has already scoped the rows to the org and, for
+ * a non-admin, to what `_visible_to` allows, so every row returned here is one
+ * the viewer may open.
  *
- * A `status` filter narrows both envelopes at once: `DocumentListView.get`
- * applies it to the base queryset before splitting into
- * `documents_active`/`documents_inactive`, so `?status=active` leaves the
- * inactive envelope empty and the merge below still returns the right rows.
+ * A `status` filter narrows the set at source: `DocumentListView.get` applies
+ * it to the base queryset before building the buckets and the merged `results`,
+ * so `?status=active` simply returns the active rows in `results`.
  *
  * @param {{ cookies: import('@sveltejs/kit').Cookies }} event
  * @param {URLSearchParams} [params]
@@ -189,9 +188,12 @@ export async function listDocuments({ cookies }, params) {
   if (!query.has('limit')) query.set('limit', '1000');
   const resp = await apiRequest(`/documents/?${query}`, {}, { cookies });
 
-  const active = resp?.documents_active?.documents_active ?? [];
-  const inactive = resp?.documents_inactive?.documents_inactive ?? [];
-  const results = [...active, ...inactive]
+  // The backend now merges both status buckets into the standard `results`
+  // envelope (DocumentListView adds `results` = active + inactive), so the
+  // page reads that one list directly instead of flattening the two legacy
+  // `documents_active`/`documents_inactive` envelopes itself. The per-row
+  // `status` still drives the active/inactive split in computeTotals below.
+  const results = (resp?.results ?? [])
     .map((d) => toDoc(d, viewer))
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 

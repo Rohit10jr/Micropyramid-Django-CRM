@@ -35,8 +35,13 @@ function goal(over = {}) {
 }
 
 function respond({ goals = [], leaderboard = [] }) {
+  // Mirror the additive backend response: SalesGoalListView now returns the
+  // standard `results`/`count` envelope (what listGoals reads) alongside the
+  // legacy `goals` key it still also sends.
   apiRequest.mockImplementation(async (url) =>
-    url.includes('leaderboard') ? { leaderboard } : { goals }
+    url.includes('leaderboard')
+      ? { leaderboard }
+      : { goals, results: goals, count: goals.length }
   );
 }
 

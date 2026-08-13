@@ -119,7 +119,7 @@ export async function listTeam({ cookies }) {
   }
 
   const viewerId = viewerUserId(cookies);
-  const teamRows = teamsResp?.teams ?? [];
+  const teamRows = teamsResp?.results ?? [];
 
   // profile id -> the names of the teams it belongs to, from the teams payload.
   /** @type {Record<string, string[]>} */

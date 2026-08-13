@@ -170,8 +170,9 @@ function byUrgency(a, b) {
  * settled, not something anyone can still influence.
  *
  * @param {ReturnType<typeof toGoal>[]} goals
+ * @param {number} [totalCount] the API's `count`, used in place of the page size
  */
-function computeTotals(goals) {
+function computeTotals(goals, totalCount) {
   // Compared as calendar dates, not instants. `period_end` is a date-only
   // field, so `new Date(period_end)` is midnight UTC, and measuring that
   // against `Date.now()` dropped a goal out of `behind` part-way through its
@@ -181,7 +182,7 @@ function computeTotals(goals) {
   const active = goals.filter((g) => g.is_active);
   const behindPace = (g) => g.status === 'behind' && g.period_end >= today;
   return {
-    count: goals.length,
+    count: totalCount ?? goals.length,
     active: active.length,
     target: active.reduce((sum, g) => sum + g.target_value, 0),
     achieved: active.reduce((sum, g) => sum + g.progress_value, 0),
@@ -206,13 +207,13 @@ export async function listGoals({ cookies }) {
     )
   ]);
 
-  const goals = (listResp?.goals ?? []).map(toGoal).sort(byUrgency);
+  const goals = (listResp?.results ?? []).map(toGoal).sort(byUrgency);
   const leaderboard = (boardResp?.leaderboard ?? []).map(toLeaderRow);
 
   return {
     goals,
     leaderboard,
-    totals: computeTotals(goals),
+    totals: computeTotals(goals, listResp?.count),
     can_edit: viewerRole(cookies) === 'ADMIN'
   };
 }

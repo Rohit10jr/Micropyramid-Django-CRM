@@ -163,10 +163,11 @@ export const FILTER_FIELDS = ['assigned_to', 'tags', 'industry', 'city'];
 /**
  * Accounts in this org, largest lifetime value first.
  *
- * `active_accounts.open_accounts_count` is the size of the whole filtered
- * queryset; `open_accounts` is one page of it. `count` below reads the
- * former, so it does not under-report the way a header that counted only the
- * loaded page would.
+ * The response's top-level `count` is the size of the whole filtered active
+ * queryset; `results` is one page of it (the standard DRF envelope, the same
+ * `AccountsListView` still also exposes under `active_accounts`). `count`
+ * below reads the former, so it does not under-report the way a header that
+ * counted only the loaded page would.
  *
  * There is no `totals` envelope to prefer over this derivation here, unlike
  * `invoices.js` and `tasks.js`: `AccountsListView.get_context_data`
@@ -189,8 +190,10 @@ export async function listAccounts({ cookies }, params) {
   if (!query.has('limit')) query.set('limit', '25');
 
   const response = await apiRequest(`/accounts/?${query}`, {}, { cookies });
-  const active = response.active_accounts ?? {};
-  const rows = (active.open_accounts ?? []).map(toRow);
+  // Standard DRF-shape aliases: `results` is the active-account page and
+  // `count` its whole-queryset total, matching /api/invoices/. The
+  // `closed_accounts` bucket is still read below for the inactive stat.
+  const rows = (response.results ?? []).map(toRow);
   rows.sort((a, b) => (b.won_amount ?? 0) - (a.won_amount ?? 0));
 
   const inactive = response.closed_accounts ?? {};
@@ -198,7 +201,7 @@ export async function listAccounts({ cookies }, params) {
   return {
     results: rows,
     totals: {
-      count: active.open_accounts_count ?? rows.length,
+      count: response.count ?? rows.length,
       // Every account with a deal won against it. This is the only definition
       // of "customer" the data supports; there is no customer flag.
       customers: rows.filter((row) => (row.won_count ?? 0) > 0).length,
@@ -223,9 +226,8 @@ export async function listAccounts({ cookies }, params) {
  */
 export async function listAccountsPicker({ cookies }) {
   const response = await apiRequest('/accounts/?limit=200', {}, { cookies });
-  const active = response.active_accounts ?? {};
   return {
-    accounts: (active.open_accounts ?? []).map((/** @type {any} */ account) => ({
+    accounts: (response.results ?? []).map((/** @type {any} */ account) => ({
       id: account.id,
       name: account.name ?? ''
     }))

@@ -103,7 +103,7 @@ export async function listDeals({ cookies }, params) {
   if (!query.has('limit')) query.set('limit', '25');
 
   const response = await apiRequest(`/opportunities/?${query}`, {}, { cookies });
-  const rows = (response.opportunities ?? []).map(toRow);
+  const rows = (response.results ?? []).map(toRow);
   rows.sort((a, b) => b.amount - a.amount);
 
   return {

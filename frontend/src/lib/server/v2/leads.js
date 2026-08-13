@@ -103,7 +103,7 @@ export async function listLeads({ cookies }, params) {
   if (!query.has('limit')) query.set('limit', '25');
 
   const response = await apiRequest(`/leads/?${query}`, {}, { cookies });
-  const rows = (response.open_leads?.open_leads ?? []).map(toRow);
+  const rows = (response.results ?? []).map(toRow);
 
   rows.sort((a, b) => lastTouch(a) - lastTouch(b));
 
@@ -249,7 +249,7 @@ async function findDuplicates(cookies, lead) {
     return [];
   }
 
-  return (response.open_leads?.open_leads ?? [])
+  return (response.results ?? [])
     .filter((/** @type {any} */ other) => {
       if (other.id === lead.id) return false;
       const sameEmail = lead.email && other.email?.toLowerCase() === lead.email.toLowerCase();
@@ -356,7 +356,7 @@ export async function getLeadForEdit({ cookies }, id) {
 async function takenEmails(cookies, excludeId) {
   try {
     const response = await apiRequest('/leads/?limit=200', {}, { cookies });
-    return (response.open_leads?.open_leads ?? [])
+    return (response.results ?? [])
       .filter((/** @type {any} */ l) => l.id !== excludeId && l.email)
       .map((/** @type {any} */ l) => l.email.toLowerCase());
   } catch {

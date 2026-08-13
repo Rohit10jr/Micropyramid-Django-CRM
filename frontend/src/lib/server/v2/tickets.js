@@ -138,13 +138,13 @@ export async function listTickets({ cookies }, params) {
   query.set('slim', 'true');
 
   const response = await apiRequest(`/cases/?${query}`, {}, { cookies });
-  const rows = (response.cases ?? []).map(toRow);
+  const rows = (response.results ?? []).map(toRow);
 
   return {
     results: rows,
     totals: {
       // Counted over the whole filtered queue by the API, not over this page.
-      count: response.cases_count ?? rows.length,
+      count: response.count ?? rows.length,
       open: response.open_count ?? 0,
       urgent: response.urgent_count ?? 0,
       awaiting_reply: response.awaiting_first_reply ?? 0,

@@ -153,7 +153,7 @@ export async function listTasks({ cookies }, params) {
   if (!query.has('slim')) query.set('slim', 'true');
 
   const response = await apiRequest(`/tasks/?${query}`, {}, { cookies });
-  const rows = (response.tasks ?? []).map(toRow);
+  const rows = (response.results ?? []).map(toRow);
   const totals = response.totals ?? {};
 
   return {
