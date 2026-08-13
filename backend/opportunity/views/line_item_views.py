@@ -31,7 +31,7 @@ class OpportunityLineItemListView(APIView):
         """Check if user has access to the opportunity"""
         if not opportunity:
             return Response(
-                {"error": True, "message": "Opportunity not found"},
+                {"error": True, "errors": "Opportunity not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
         if (
@@ -45,7 +45,7 @@ class OpportunityLineItemListView(APIView):
                 return Response(
                     {
                         "error": True,
-                        "message": "You do not have permission to access this opportunity",
+                        "errors": "You do not have permission to access this opportunity",
                     },
                     status=status.HTTP_403_FORBIDDEN,
                 )
@@ -167,7 +167,7 @@ class OpportunityLineItemDetailView(APIView):
         """Check if user has access to the opportunity"""
         if not opportunity:
             return Response(
-                {"error": True, "message": "Opportunity not found"},
+                {"error": True, "errors": "Opportunity not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
         if (
@@ -181,7 +181,7 @@ class OpportunityLineItemDetailView(APIView):
                 return Response(
                     {
                         "error": True,
-                        "message": "You do not have permission to access this opportunity",
+                        "errors": "You do not have permission to access this opportunity",
                     },
                     status=status.HTTP_403_FORBIDDEN,
                 )
@@ -202,7 +202,7 @@ class OpportunityLineItemDetailView(APIView):
         line_item = self.get_line_item(opportunity, line_item_id)
         if not line_item:
             return Response(
-                {"error": True, "message": "Line item not found"},
+                {"error": True, "errors": "Line item not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -236,7 +236,7 @@ class OpportunityLineItemDetailView(APIView):
         line_item = self.get_line_item(opportunity, line_item_id)
         if not line_item:
             return Response(
-                {"error": True, "message": "Line item not found"},
+                {"error": True, "errors": "Line item not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -287,7 +287,7 @@ class OpportunityLineItemDetailView(APIView):
         line_item = self.get_line_item(opportunity, line_item_id)
         if not line_item:
             return Response(
-                {"error": True, "message": "Line item not found"},
+                {"error": True, "errors": "Line item not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 

@@ -74,13 +74,13 @@ def _get_or_error(request, model, pk, not_found, queryset=None):
 
     if not obj:
         return None, Response(
-            {"error": True, "message": not_found},
+            {"error": True, "errors": not_found},
             status=status.HTTP_404_NOT_FOUND,
         )
 
     if not has_object_access(request, obj):
         return None, Response(
-            {"error": True, "message": PERMISSION_DENIED},
+            {"error": True, "errors": PERMISSION_DENIED},
             status=status.HTTP_403_FORBIDDEN,
         )
 

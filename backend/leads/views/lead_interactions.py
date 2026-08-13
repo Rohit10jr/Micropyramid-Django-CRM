@@ -288,7 +288,7 @@ class CreateLeadFromSite(APIView):
             return Response(
                 {
                     "error": True,
-                    "message": "You don't have permission, please contact the admin!.",
+                    "errors": "You don't have permission, please contact the admin!.",
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
@@ -340,6 +340,6 @@ class CreateLeadFromSite(APIView):
                 status=status.HTTP_200_OK,
             )
         return Response(
-            {"error": True, "message": "Invalid data"},
+            {"error": True, "errors": "Invalid data"},
             status=status.HTTP_400_BAD_REQUEST,
         )

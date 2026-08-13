@@ -76,7 +76,7 @@ class PublicInvoiceView(APIView):
 
         if not invoice:
             return Response(
-                {"error": True, "message": "Invoice not found or link expired"},
+                {"error": True, "errors": "Invoice not found or link expired"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -181,7 +181,7 @@ class PublicInvoicePDFView(APIView):
 
         if not invoice:
             return Response(
-                {"error": True, "message": "Invoice not found or link expired"},
+                {"error": True, "errors": "Invoice not found or link expired"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -195,13 +195,13 @@ class PublicInvoicePDFView(APIView):
         except ImportError:
             logger.exception("PDF generation library not available")
             return Response(
-                {"error": True, "message": "PDF generation unavailable"},
+                {"error": True, "errors": "PDF generation unavailable"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         except Exception:
             logger.exception("Failed to generate invoice PDF")
             return Response(
-                {"error": True, "message": "Failed to generate PDF"},
+                {"error": True, "errors": "Failed to generate PDF"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
@@ -224,7 +224,7 @@ class PublicEstimateView(APIView):
 
         if not estimate:
             return Response(
-                {"error": True, "message": "Estimate not found or link expired"},
+                {"error": True, "errors": "Estimate not found or link expired"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -319,7 +319,7 @@ class PublicEstimatePDFView(APIView):
 
         if not estimate:
             return Response(
-                {"error": True, "message": "Estimate not found or link expired"},
+                {"error": True, "errors": "Estimate not found or link expired"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -333,13 +333,13 @@ class PublicEstimatePDFView(APIView):
         except ImportError:
             logger.exception("PDF generation library not available")
             return Response(
-                {"error": True, "message": "PDF generation unavailable"},
+                {"error": True, "errors": "PDF generation unavailable"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         except Exception:
             logger.exception("Failed to generate estimate PDF")
             return Response(
-                {"error": True, "message": "Failed to generate PDF"},
+                {"error": True, "errors": "Failed to generate PDF"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
@@ -369,7 +369,7 @@ class PublicEstimateAcceptView(APIView):
 
         if not estimate:
             return Response(
-                {"error": True, "message": "Estimate not found or link expired"},
+                {"error": True, "errors": "Estimate not found or link expired"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -377,7 +377,7 @@ class PublicEstimateAcceptView(APIView):
             return Response(
                 {
                     "error": True,
-                    "message": "Estimate cannot be accepted in current state",
+                    "errors": "Estimate cannot be accepted in current state",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -389,7 +389,7 @@ class PublicEstimateAcceptView(APIView):
             return Response(
                 {
                     "error": True,
-                    "message": (
+                    "errors": (
                         f"This estimate expired on {estimate.expiry_date} and can "
                         "no longer be accepted. Please request an updated quote."
                     ),
@@ -405,7 +405,7 @@ class PublicEstimateAcceptView(APIView):
             return Response(
                 {
                     "error": True,
-                    "message": "Your name and email are required to accept this estimate.",
+                    "errors": "Your name and email are required to accept this estimate.",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -413,7 +413,7 @@ class PublicEstimateAcceptView(APIView):
             validate_email(email)
         except ValidationError:
             return Response(
-                {"error": True, "message": "Please enter a valid email address."},
+                {"error": True, "errors": "Please enter a valid email address."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -448,7 +448,7 @@ class PublicEstimateDeclineView(APIView):
 
         if not estimate:
             return Response(
-                {"error": True, "message": "Estimate not found or link expired"},
+                {"error": True, "errors": "Estimate not found or link expired"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -456,7 +456,7 @@ class PublicEstimateDeclineView(APIView):
             return Response(
                 {
                     "error": True,
-                    "message": "Estimate cannot be declined in current state",
+                    "errors": "Estimate cannot be declined in current state",
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

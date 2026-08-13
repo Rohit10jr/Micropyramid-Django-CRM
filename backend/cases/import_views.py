@@ -42,19 +42,19 @@ def _read_upload(request):
     upload = request.FILES.get("file")
     if not upload:
         return None, Response(
-            {"error": True, "message": "No file uploaded (expected field 'file')"},
+            {"error": True, "errors": "No file uploaded (expected field 'file')"},
             status=status.HTTP_400_BAD_REQUEST,
         )
     name = (upload.name or "").lower()
     if not name.endswith(".csv"):
         return None, Response(
-            {"error": True, "message": "File must have a .csv extension"},
+            {"error": True, "errors": "File must have a .csv extension"},
             status=status.HTTP_400_BAD_REQUEST,
         )
     file_bytes = upload.read()
     if len(file_bytes) > MAX_UPLOAD_BYTES:
         return None, Response(
-            {"error": True, "message": "File exceeds the 5 MB upload limit"},
+            {"error": True, "errors": "File exceeds the 5 MB upload limit"},
             status=status.HTTP_400_BAD_REQUEST,
         )
     return file_bytes, None
@@ -85,7 +85,7 @@ class CaseImportPreviewView(APIView):
     def post(self, request, *args, **kwargs):
         if not _can_import(request.profile):
             return Response(
-                {"error": True, "message": "Permission denied"},
+                {"error": True, "errors": "Permission denied"},
                 status=status.HTTP_403_FORBIDDEN,
             )
         file_bytes, err = _read_upload(request)
@@ -119,7 +119,7 @@ class CaseImportCommitView(APIView):
     def post(self, request, *args, **kwargs):
         if not _can_import(request.profile):
             return Response(
-                {"error": True, "message": "Permission denied"},
+                {"error": True, "errors": "Permission denied"},
                 status=status.HTTP_403_FORBIDDEN,
             )
         file_bytes, err = _read_upload(request)
