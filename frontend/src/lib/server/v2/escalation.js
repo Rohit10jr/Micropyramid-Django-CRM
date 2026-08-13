@@ -119,7 +119,7 @@ export async function updateEscalationPolicy({ cookies }, id, values) {
   const body = buildBody(UPDATE_FIELDS, values);
   return await apiRequest(
     `/cases/escalation-policies/${id}/`,
-    { method: 'PUT', body },
+    { method: 'PATCH', body },
     { cookies }
   );
 }

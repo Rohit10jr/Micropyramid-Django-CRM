@@ -112,7 +112,7 @@ describe('updateCustomField', () => {
 
     const [endpoint, options] = apiRequest.mock.calls[0];
     expect(endpoint).toBe('/custom-fields/cf1/');
-    expect(options.method).toBe('PUT');
+    expect(options.method).toBe('PATCH');
     expect(options.body.key).toBeUndefined();
     expect(options.body.target_model).toBeUndefined();
     expect(options.body.field_type).toBeUndefined();

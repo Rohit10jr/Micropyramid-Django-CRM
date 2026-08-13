@@ -105,12 +105,12 @@ describe('updateApprovalRule', () => {
     apiRequest.mockReset();
   });
 
-  it('PUTs to the detail endpoint', async () => {
+  it('PATCHes to the detail endpoint', async () => {
     apiRequest.mockResolvedValue({});
     await updateApprovalRule(event, 'r1', base);
     const [url, opts] = apiRequest.mock.calls[0];
     expect(url).toBe('/cases/approval-rules/r1/');
-    expect(opts.method).toBe('PUT');
+    expect(opts.method).toBe('PATCH');
   });
 
   it('sends only what it is given, with no trigger_event and no org/created_by', async () => {

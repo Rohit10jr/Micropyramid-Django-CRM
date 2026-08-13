@@ -275,7 +275,7 @@ export function uploadDocument(cookies, values) {
  *
  * @param {import('@sveltejs/kit').Cookies} cookies
  * @param {string} path
- * @param {'POST'|'PUT'} method
+ * @param {'POST'|'PUT'|'PATCH'} method
  * @param {{ title: string, status: string, file: File, shared_to: string[], teams: string[] }} values
  */
 async function sendMultipart(cookies, path, method, values) {
@@ -326,7 +326,7 @@ async function sendMultipart(cookies, path, method, values) {
  */
 export function updateDocument({ cookies }, id, values) {
   if (values.file) {
-    return sendMultipart(cookies, `/documents/${id}/`, 'PUT', {
+    return sendMultipart(cookies, `/documents/${id}/`, 'PATCH', {
       ...values,
       file: values.file
     });
@@ -334,7 +334,7 @@ export function updateDocument({ cookies }, id, values) {
   return apiRequest(
     `/documents/${id}/`,
     {
-      method: 'PUT',
+      method: 'PATCH',
       body: {
         title: values.title,
         status: values.status,

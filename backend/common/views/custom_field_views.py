@@ -191,6 +191,19 @@ class CustomFieldDefinitionDetailView(APIView):
         responses={200: CustomFieldDefinitionSerializer},
     )
     def put(self, request, pk, *args, **kwargs):
+        # PUT = full replacement (bug 11). The activate toggle and partial
+        # edits use PATCH below.
+        return self._update(request, pk, partial=False)
+
+    @extend_schema(
+        tags=["CustomFields"],
+        request=CustomFieldDefinitionSerializer,
+        responses={200: CustomFieldDefinitionSerializer},
+    )
+    def patch(self, request, pk, *args, **kwargs):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         if not is_org_admin(request.profile):
             return _admin_required()
         obj = self._get_object(pk, request.profile.org)
@@ -202,7 +215,7 @@ class CustomFieldDefinitionDetailView(APIView):
         serializer = CustomFieldDefinitionSerializer(
             obj,
             data=request.data,
-            partial=True,
+            partial=partial,
             context={"org": request.profile.org},
         )
         if not serializer.is_valid():

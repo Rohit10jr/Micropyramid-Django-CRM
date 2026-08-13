@@ -360,12 +360,17 @@ class DocumentDetailView(APIView):
         },
     )
     def put(self, request, pk, format=None):
+        # PUT = full replacement (bug 11). The rename-only path (no file) and
+        # other partial updates use PATCH below, which shares this logic.
+        return self._update(request, pk, partial=False)
+
+    def _update(self, request, pk, *, partial):
         self.object = self.get_object(pk)
         params = request.data
         if not self._may_write(self.object):
             return self._forbidden()
         serializer = DocumentCreateSerializer(
-            data=params, instance=self.object, request_obj=request, partial=True
+            data=params, instance=self.object, request_obj=request, partial=partial
         )
         if serializer.is_valid():
             save_kwargs = {
@@ -418,26 +423,12 @@ class DocumentDetailView(APIView):
         },
     )
     def patch(self, request, pk, format=None):
-        """Handle partial updates to a document."""
-        self.object = self.get_object(pk)
-        params = request.data
-        if not self._may_write(self.object):
-            return self._forbidden()
-        serializer = DocumentCreateSerializer(
-            data=params, instance=self.object, request_obj=request, partial=True
-        )
-        if serializer.is_valid():
-            serializer.save(
-                org=request.profile.org,
-            )
-            return Response(
-                {"error": False, "message": "Document Updated Successfully"},
-                status=status.HTTP_200_OK,
-            )
-        return Response(
-            {"error": True, "errors": serializer.errors},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        """Partial document update (rename, re-share, status change).
+
+        Shares :meth:`_update` with PUT so the rename path keeps the
+        shared_to/teams/status/file handling, not the bare metadata save this
+        used to do."""
+        return self._update(request, pk, partial=True)
 
 
 class DocumentDownloadView(APIView):

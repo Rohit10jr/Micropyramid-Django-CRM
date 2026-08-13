@@ -1669,6 +1669,17 @@ class InvoiceTemplateDetailView(APIView):
 
     @extend_schema(tags=["Invoice Templates"], operation_id="templates_update")
     def put(self, request, pk):
+        # PUT = full replacement (bug 11). Set-default and partial edits use
+        # PATCH below.
+        return self._update(request, pk, partial=False)
+
+    @extend_schema(
+        tags=["Invoice Templates"], operation_id="templates_partial_update"
+    )
+    def patch(self, request, pk):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         denied = _forbid_non_admin_template(request)
         if denied:
             return denied
@@ -1681,7 +1692,7 @@ class InvoiceTemplateDetailView(APIView):
             )
 
         serializer = InvoiceTemplateCreateSerializer(
-            template, data=request.data, partial=True, context={"request": request}
+            template, data=request.data, partial=partial, context={"request": request}
         )
         if serializer.is_valid():
             template = serializer.save()

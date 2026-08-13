@@ -109,7 +109,7 @@ export async function createApprovalRule({ cookies }, values) {
 export async function updateApprovalRule({ cookies }, id, values) {
   if (!id) throw new Error('Which rule? No rule id was given.');
   const body = buildBody(UPDATE_FIELDS, values);
-  return await apiRequest(`/cases/approval-rules/${id}/`, { method: 'PUT', body }, { cookies });
+  return await apiRequest(`/cases/approval-rules/${id}/`, { method: 'PATCH', body }, { cookies });
 }
 
 /**

@@ -105,12 +105,12 @@ describe('updateMailbox', () => {
     apiRequest.mockReset();
   });
 
-  it('PUTs to the detail endpoint', async () => {
+  it('PATCHes to the detail endpoint', async () => {
     apiRequest.mockResolvedValue({});
     await updateMailbox(event, 'm1', base);
     const [url, opts] = apiRequest.mock.calls[0];
     expect(url).toBe('/cases/mailboxes/m1/');
-    expect(opts.method).toBe('PUT');
+    expect(opts.method).toBe('PATCH');
   });
 
   it('sends only what it is given, with no org/created_by', async () => {

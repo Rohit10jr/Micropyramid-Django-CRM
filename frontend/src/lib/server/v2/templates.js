@@ -121,7 +121,7 @@ export async function listInvoiceTemplates({ cookies }) {
 export async function setDefaultTemplate({ cookies }, id) {
   return apiRequest(
     `/invoices/templates/${id}/`,
-    { method: 'PUT', body: { is_default: true } },
+    { method: 'PATCH', body: { is_default: true } },
     { cookies }
   );
 }
@@ -333,7 +333,7 @@ export async function updateInvoiceTemplate({ cookies }, id, values, logoFile = 
     body.append('logo', logoFile);
     const resp = await apiRequest(
       `/invoices/templates/${id}/`,
-      { method: 'PUT', body },
+      { method: 'PATCH', body },
       { cookies }
     );
     return resp.template ?? resp;
@@ -341,7 +341,7 @@ export async function updateInvoiceTemplate({ cookies }, id, values, logoFile = 
 
   const resp = await apiRequest(
     `/invoices/templates/${id}/`,
-    { method: 'PUT', body: fields },
+    { method: 'PATCH', body: fields },
     { cookies }
   );
   return resp.template ?? resp;

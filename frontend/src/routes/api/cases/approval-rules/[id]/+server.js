@@ -30,7 +30,9 @@ export async function PUT({ params, request, cookies, locals }) {
   try {
     const data = await apiRequest(
       `/cases/approval-rules/${params.id}/`,
-      { method: 'PUT', body: payload },
+      // Forward as PATCH: rule edits and the activate/deactivate toggle are
+      // partial bodies. Django's PUT is now a strict full replacement (bug 11).
+      { method: 'PATCH', body: payload },
       { cookies, org: locals?.org }
     );
     return json(data);

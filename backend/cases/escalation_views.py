@@ -181,6 +181,19 @@ class EscalationPolicyDetailView(APIView):
         responses={200: EscalationPolicySerializer},
     )
     def put(self, request, pk, *args, **kwargs):
+        # PUT = full replacement (bug 11). The activate/deactivate toggle and
+        # partial edits use PATCH below.
+        return self._update(request, pk, partial=False)
+
+    @extend_schema(
+        tags=["Escalation"],
+        request=EscalationPolicySerializer,
+        responses={200: EscalationPolicySerializer},
+    )
+    def patch(self, request, pk, *args, **kwargs):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         if not is_org_admin(request.profile):
             return _admin_required()
         org = request.profile.org
@@ -193,10 +206,15 @@ class EscalationPolicyDetailView(APIView):
         # `priority` is the natural key. Disallow changing it post-create
         # (would collide with the (org, priority) unique constraint anyway).
         data = {k: v for k, v in request.data.items() if k != "priority"}
+        if not partial:
+            # A full-replacement PUT still can't move the natural key, so feed
+            # the stored value back in to satisfy strict validation without
+            # actually changing it.
+            data["priority"] = obj.priority
         serializer = EscalationPolicySerializer(
             obj,
             data=data,
-            partial=True,
+            partial=partial,
             context={"request": request, "org": org},
         )
         if not serializer.is_valid():

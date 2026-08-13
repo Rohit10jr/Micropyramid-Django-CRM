@@ -488,6 +488,25 @@ class BoardTaskDetailView(APIView):
         responses={200: BoardTaskSerializer},
     )
     def put(self, request, pk):
+        # PUT = full replacement (bug 11). Drag-and-drop card moves and other
+        # partial updates use PATCH below.
+        return self._update(request, pk, partial=False)
+
+    @extend_schema(
+        tags=["Boards"],
+        parameters=[
+            OpenApiParameter(
+                name="org", description="Organization ID", required=True, type=str
+            )
+        ],
+        request=BoardTaskSerializer,
+        responses={200: BoardTaskSerializer},
+    )
+    def patch(self, request, pk):
+        """Partial update, including drag-and-drop card moves."""
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         """Update task (including moving to a different column)."""
         org = request.profile.org
         task = get_object_or_404(BoardTask, pk=pk, column__board__org=org)
@@ -528,7 +547,7 @@ class BoardTaskDetailView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-        serializer = BoardTaskSerializer(task, data=data, partial=True)
+        serializer = BoardTaskSerializer(task, data=data, partial=partial)
         if not serializer.is_valid():
             return Response(
                 {"error": True, "errors": serializer.errors},

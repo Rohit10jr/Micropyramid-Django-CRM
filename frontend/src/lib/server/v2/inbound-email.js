@@ -136,7 +136,7 @@ export async function createMailbox({ cookies }, values) {
 export async function updateMailbox({ cookies }, id, values) {
   if (!id) throw new Error('Which mailbox? No mailbox id was given.');
   const body = buildBody(UPDATE_FIELDS, values);
-  return await apiRequest(`/cases/mailboxes/${id}/`, { method: 'PUT', body }, { cookies });
+  return await apiRequest(`/cases/mailboxes/${id}/`, { method: 'PATCH', body }, { cookies });
 }
 
 /**

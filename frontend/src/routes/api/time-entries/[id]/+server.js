@@ -13,7 +13,10 @@ export async function PUT({ params, request, cookies, locals }) {
   try {
     const data = await apiRequest(
       `/time-entries/${params.id}/`,
-      { method: 'PUT', body: payload },
+      // The only update this panel sends is the billable toggle (a partial
+      // body), so forward it as PATCH. Django's PUT is now a strict full
+      // replacement (bug 11).
+      { method: 'PATCH', body: payload },
       { cookies, org: locals?.org }
     );
     return json(data);

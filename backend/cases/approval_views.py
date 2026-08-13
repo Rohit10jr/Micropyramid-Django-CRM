@@ -181,6 +181,14 @@ class ApprovalRuleDetailView(APIView):
         return Response(ApprovalRuleSerializer(rule).data)
 
     def put(self, request, pk):
+        # PUT = full replacement (bug 11). Partial edits and the
+        # activate/deactivate toggle use PATCH below.
+        return self._update(request, pk, partial=False)
+
+    def patch(self, request, pk):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         if not is_org_admin(request.profile):
             return _admin_required()
         rule = self._get(pk, request.profile.org)
@@ -192,7 +200,7 @@ class ApprovalRuleDetailView(APIView):
         serializer = ApprovalRuleSerializer(
             rule,
             data=request.data,
-            partial=True,
+            partial=partial,
             context={"org": request.profile.org},
         )
         if not serializer.is_valid():

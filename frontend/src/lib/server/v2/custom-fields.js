@@ -131,7 +131,7 @@ export async function createCustomField({ cookies }, values) {
 export async function updateCustomField({ cookies }, id, values) {
   if (!id) throw new Error('Which field? No field id was given.');
   const body = buildBody(UPDATE_FIELDS, values);
-  return await apiRequest(`/custom-fields/${id}/`, { method: 'PUT', body }, { cookies });
+  return await apiRequest(`/custom-fields/${id}/`, { method: 'PATCH', body }, { cookies });
 }
 
 /**

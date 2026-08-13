@@ -200,11 +200,11 @@ describe('updateInvoiceTemplate', () => {
     apiRequest.mockResolvedValue({ id: 't1' });
   });
 
-  it('PUTs to the template detail route', async () => {
+  it('PATCHes to the template detail route', async () => {
     await updateInvoiceTemplate({ cookies }, 't1', { name: 'Clean' });
     const [url, options] = apiRequest.mock.calls[0];
     expect(url).toBe('/invoices/templates/t1/');
-    expect(options.method).toBe('PUT');
+    expect(options.method).toBe('PATCH');
   });
 
   it('does send the markup, unlike create', async () => {

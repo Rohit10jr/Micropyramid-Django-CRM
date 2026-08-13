@@ -283,7 +283,7 @@ export async function updateRoutingRule({ cookies }, id, values) {
     throw new Error(`A ${name} rule needs at least one assignee.`);
   }
 
-  return await apiRequest(`/cases/routing-rules/${id}/`, { method: 'PUT', body }, { cookies });
+  return await apiRequest(`/cases/routing-rules/${id}/`, { method: 'PATCH', body }, { cookies });
 }
 
 /**

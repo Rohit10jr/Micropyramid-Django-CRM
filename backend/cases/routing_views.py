@@ -153,6 +153,19 @@ class RoutingRuleDetailView(APIView):
         responses={200: RoutingRuleSerializer},
     )
     def put(self, request, pk, *args, **kwargs):
+        # PUT = full replacement (bug 11). The activate/deactivate toggle and
+        # partial edits use PATCH below.
+        return self._update(request, pk, partial=False)
+
+    @extend_schema(
+        tags=["Routing"],
+        request=RoutingRuleSerializer,
+        responses={200: RoutingRuleSerializer},
+    )
+    def patch(self, request, pk, *args, **kwargs):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         if not is_org_admin(request.profile):
             return _admin_required()
         org = request.profile.org
@@ -165,7 +178,7 @@ class RoutingRuleDetailView(APIView):
         serializer = RoutingRuleSerializer(
             obj,
             data=request.data,
-            partial=True,
+            partial=partial,
             context={"request": request, "org": org},
         )
         if not serializer.is_valid():

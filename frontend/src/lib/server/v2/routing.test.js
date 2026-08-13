@@ -266,12 +266,12 @@ describe('updateRoutingRule', () => {
     apiRequest.mockReset();
   });
 
-  it('PUTs to the detail endpoint', async () => {
+  it('PATCHes to the detail endpoint', async () => {
     apiRequest.mockResolvedValue({});
     await updateRoutingRule(event, 'r1', base);
     const [url, opts] = apiRequest.mock.calls[0];
     expect(url).toBe('/cases/routing-rules/r1/');
-    expect(opts.method).toBe('PUT');
+    expect(opts.method).toBe('PATCH');
   });
 
   it('omits nothing and adds nothing outside UPDATE_FIELDS on a full edit', async () => {

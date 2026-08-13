@@ -172,6 +172,14 @@ class TimeEntryDetailView(APIView):
         return entry
 
     def put(self, request, pk):
+        # PUT = full replacement (bug 11). The billable toggle and partial
+        # edits use PATCH below.
+        return self._update(request, pk, partial=False)
+
+    def patch(self, request, pk):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         entry = self._get_entry(request, pk)
         if entry is None:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -180,7 +188,7 @@ class TimeEntryDetailView(APIView):
                 {"detail": "Not authorized to edit this entry."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        serializer = TimeEntryUpdateSerializer(entry, data=request.data, partial=True)
+        serializer = TimeEntryUpdateSerializer(entry, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         # Apply allowed fields explicitly so we never overwrite invoice/profile/case.
         for field, value in serializer.validated_data.items():

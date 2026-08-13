@@ -355,6 +355,19 @@ class InboundMailboxDetailView(APIView):
         responses={200: InboundMailboxSerializer},
     )
     def put(self, request, pk, *args, **kwargs):
+        # PUT = full replacement (bug 11). The activate toggle and partial
+        # edits use PATCH below.
+        return self._update(request, pk, partial=False)
+
+    @extend_schema(
+        tags=["InboundEmail"],
+        request=InboundMailboxSerializer,
+        responses={200: InboundMailboxSerializer},
+    )
+    def patch(self, request, pk, *args, **kwargs):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk, *, partial):
         if not is_org_admin(request.profile):
             return _admin_required()
         org = request.profile.org
@@ -367,7 +380,7 @@ class InboundMailboxDetailView(APIView):
         serializer = InboundMailboxSerializer(
             obj,
             data=request.data,
-            partial=True,
+            partial=partial,
             context={"org": org, "request": request},
         )
         if not serializer.is_valid():

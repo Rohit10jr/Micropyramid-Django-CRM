@@ -161,7 +161,7 @@ export async function createCard({ cookies }, columnId, { title, description, pr
 export async function moveBoardTask({ cookies }, id, { column, order }) {
   return apiRequest(
     `/boards/tasks/${id}/`,
-    { method: 'PUT', body: { column, order } },
+    { method: 'PATCH', body: { column, order } },
     { cookies }
   );
 }
