@@ -24,7 +24,7 @@ class TestOrgProfileCreateView:
             {"name": "New Organization"},
             format="json",
         )
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_201_CREATED
         assert response.data["error"] is False
         assert "org" in response.data
         # User should be an admin of the new org
@@ -46,7 +46,7 @@ class TestOrgProfileCreateView:
             {"name": "Org With Id"},
             format="json",
         )
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_201_CREATED
         assert "id" in response.data["org"]
         assert response.data["org"]["id"] is not None
         created = Profile.objects.get(user=admin_user, org__name="Org With Id").org
@@ -66,7 +66,7 @@ class TestOrgProfileCreateView:
             {"name": "Org Ignoring Spoofed Id", "id": spoofed_id},
             format="json",
         )
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_201_CREATED
         assert response.data["org"]["id"] != spoofed_id
         created = Profile.objects.get(
             user=admin_user, org__name="Org Ignoring Spoofed Id"
