@@ -277,7 +277,13 @@ LOGGING = {
     "formatters": {
         "django.server": {
             "()": "django.utils.log.ServerFormatter",
-            "format": "[%(server_time)s] %(message)s",
+            # Brace style so ServerFormatter.uses_server_time() detects the
+            # {server_time} field and populates it on every record. With the old
+            # percent form ("%(server_time)s"), uses_server_time() looked for
+            # "{server_time}", returned False, never set record.server_time, and
+            # a broken-pipe record then crashed the handler with a KeyError.
+            "format": "[{server_time}] {message}",
+            "style": "{",
         },
         "security": {
             "format": "%(asctime)s | %(levelname)s | %(message)s",
