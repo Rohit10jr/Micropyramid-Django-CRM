@@ -1211,9 +1211,8 @@ class CaseActivityListView(APIView, LimitOffsetPagination):
         page = self.paginate_queryset(queryset, request, view=self)
         data = ActivitySerializer(page, many=True).data
         if page:
-            offset = queryset.filter(id__gte=page[-1].id).count()
-            if offset == queryset.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset.count() else None
         else:
             offset = 0
         return Response({"activities": data, "count": self.count, "offset": offset})
