@@ -1897,7 +1897,16 @@ class InvoiceAttachmentDetailView(APIView):
 
     @extend_schema(tags=["Invoice Attachments"], operation_id="attachments_destroy")
     def delete(self, request, pk):
-        attachment = Attachments.objects.filter(id=pk, org=request.profile.org).first()
+        from django.contrib.contenttypes.models import ContentType
+
+        # Scope to invoice attachments only. Without the content_type filter this
+        # invoice route could delete ANY of the org's attachments (a lead's, a
+        # case's, ...) by id -- Attachments is a generic FK (content_type/object_id).
+        attachment = Attachments.objects.filter(
+            id=pk,
+            org=request.profile.org,
+            content_type=ContentType.objects.get_for_model(Invoice),
+        ).first()
         if not attachment:
             return Response(
                 {"error": True, "message": "Attachment not found"},
