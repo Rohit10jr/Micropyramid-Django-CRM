@@ -72,10 +72,14 @@ def _resolve_scope_and_owner(profile, payload, instance=None):
     Returns `(scope, owner_profile)` or raises a ValueError with a message
     describing the violation.
     """
-    desired_scope = payload.get(
-        "scope",
-        getattr(instance, "scope", None) or Macro.SCOPE_ORG,
-    )
+    default_scope = getattr(instance, "scope", None)
+    if default_scope is None:
+        # A non-admin who omits `scope` is forced into personal scope (per the
+        # docstring above), not org -- defaulting to org made their create 403.
+        default_scope = (
+            Macro.SCOPE_ORG if is_org_admin(profile) else Macro.SCOPE_PERSONAL
+        )
+    desired_scope = payload.get("scope", default_scope)
     if desired_scope not in (Macro.SCOPE_ORG, Macro.SCOPE_PERSONAL):
         raise ValueError("scope must be 'org' or 'personal'.")
 
@@ -94,7 +98,11 @@ class MacroListCreateView(APIView):
         totals = _compute_totals(visible)
         qs = visible
         active_param = request.query_params.get("active")
-        if active_param is not None:
+        if active_param is None:
+            # Hide soft-deleted (deactivated) macros by default; pass
+            # `?active=false` for only-inactive, `?active=all` for everything.
+            qs = qs.filter(is_active=True)
+        elif active_param.lower() != "all":
             qs = qs.filter(is_active=(active_param.lower() == "true"))
         search = request.query_params.get("search")
         if search:
