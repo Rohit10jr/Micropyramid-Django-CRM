@@ -246,9 +246,8 @@ class CaseListView(APIView, LimitOffsetPagination):
         cases = CaseSerializer(results_cases, many=True).data
 
         if results_cases:
-            offset = queryset.filter(id__gte=results_cases[-1].id).count()
-            if offset == queryset.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset.count() else None
         else:
             offset = 0
         context.update(

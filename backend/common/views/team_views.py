@@ -46,14 +46,12 @@ class TeamsListView(APIView, LimitOffsetPagination):
         )
         teams = TeamsSerializer(results_teams, many=True).data
         if results_teams:
-            offset = queryset.filter(id__gte=results_teams[-1].id).count()
-            if offset == queryset.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset.count() else None
         else:
             offset = 0
-        context["per_page"] = 10
-        page_number = int(self.offset / 10) + 1
-        context["page_number"] = page_number
+        context["per_page"] = self.limit or 10
+        context["page_number"] = (self.offset // (self.limit or 10)) + 1
         context.update({"teams_count": self.count, "offset": offset})
         context["teams"] = teams
         return context

@@ -129,15 +129,16 @@ class ContactsListView(APIView, LimitOffsetPagination):
             queryset.distinct(), self.request, view=self
         )
         contacts = ContactSerializer(results_contact, many=True).data
+        limit = self.limit or 10
         if results_contact:
-            offset = queryset.filter(id__gte=results_contact[-1].id).count()
-            if offset == queryset.count():
-                offset = None
+            # Next offset for the client, computed from the actual limit/offset --
+            # the old `id__gte` compare on a UUID pk gave a meaningless number.
+            next_offset = self.offset + limit
+            offset = next_offset if next_offset < self.count else None
         else:
             offset = 0
-        context["per_page"] = 10
-        page_number = int(self.offset / 10) + 1
-        context["page_number"] = page_number
+        context["per_page"] = limit
+        context["page_number"] = (self.offset // limit) + 1
         # Standard DRF pagination format for frontend compatibility
         context["count"] = self.count
         context["results"] = contacts

@@ -234,11 +234,8 @@ class UsersListView(APIView, LimitOffsetPagination):
             ProfileSerializer(results_active_users, many=True).data
         )
         if results_active_users:
-            offset = queryset_active_users.filter(
-                id__gte=results_active_users[-1].id
-            ).count()
-            if offset == queryset_active_users.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset_active_users.count() else None
         else:
             offset = 0
         context["active_users"] = {
@@ -255,11 +252,8 @@ class UsersListView(APIView, LimitOffsetPagination):
             ProfileSerializer(results_inactive_users, many=True).data
         )
         if results_inactive_users:
-            offset = queryset_inactive_users.filter(
-                id__gte=results_inactive_users[-1].id
-            ).count()
-            if offset == queryset_inactive_users.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset_inactive_users.count() else None
         else:
             offset = 0
         context["inactive_users"] = {

@@ -239,17 +239,13 @@ class AccountsListView(APIView, LimitOffsetPagination):
             queryset_active.distinct(), self.request, view=self
         )
         if results_accounts_active:
-            offset = queryset_active.filter(
-                id__gte=results_accounts_active[-1].id
-            ).count()
-            if offset == queryset_active.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset_active.count() else None
         else:
             offset = 0
         accounts_active = AccountSerializer(results_accounts_active, many=True).data
-        context["per_page"] = 10
-        page_number = int(self.offset / 10) + 1
-        context["page_number"] = page_number
+        context["per_page"] = self.limit or 10
+        context["page_number"] = (self.offset // (self.limit or 10)) + 1
         context["active_accounts"] = {
             "offset": offset,
             "open_accounts": accounts_active,
@@ -262,11 +258,8 @@ class AccountsListView(APIView, LimitOffsetPagination):
             queryset_inactive.distinct(), self.request, view=self
         )
         if results_accounts_inactive:
-            offset = queryset_inactive.filter(
-                id__gte=results_accounts_inactive[-1].id
-            ).count()
-            if offset == queryset_inactive.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset_inactive.count() else None
         else:
             offset = 0
         accounts_inactive = AccountSerializer(results_accounts_inactive, many=True).data

@@ -224,14 +224,12 @@ class OpportunityListView(APIView, LimitOffsetPagination):
             results_opportunities, many=True, context={"aging_configs": aging_configs}
         ).data
         if results_opportunities:
-            offset = queryset.filter(id__gte=results_opportunities[-1].id).count()
-            if offset == queryset.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset.count() else None
         else:
             offset = 0
-        context["per_page"] = 10
-        page_number = int(self.offset / 10) + 1
-        context["page_number"] = page_number
+        context["per_page"] = self.limit or 10
+        context["page_number"] = (self.offset // (self.limit or 10)) + 1
         context.update(
             {
                 "opportunities_count": self.count,

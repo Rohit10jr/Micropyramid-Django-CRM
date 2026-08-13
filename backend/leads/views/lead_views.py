@@ -189,14 +189,12 @@ class LeadListView(APIView, LimitOffsetPagination):
         )
         open_leads = LeadSerializer(results_leads_open, many=True).data
         if results_leads_open:
-            offset = queryset_open.filter(id__gte=results_leads_open[-1].id).count()
-            if offset == queryset_open.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset_open.count() else None
         else:
             offset = 0
-        context["per_page"] = 10
-        page_number = int(self.offset / 10) + 1
-        context["page_number"] = page_number
+        context["per_page"] = self.limit or 10
+        context["page_number"] = (self.offset // (self.limit or 10)) + 1
         context["open_leads"] = {
             "leads_count": self.count,
             "open_leads": open_leads,
@@ -210,9 +208,8 @@ class LeadListView(APIView, LimitOffsetPagination):
         )
         close_leads = LeadSerializer(results_leads_close, many=True).data
         if results_leads_close:
-            offset = queryset_close.filter(id__gte=results_leads_close[-1].id).count()
-            if offset == queryset_close.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset_close.count() else None
         else:
             offset = 0
 

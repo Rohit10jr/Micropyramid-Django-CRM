@@ -182,9 +182,8 @@ class TaskListView(APIView, LimitOffsetPagination):
         # TaskSerializer for the full nested payload.
         tasks = TaskListSerializer(results_tasks, many=True).data
         if results_tasks:
-            offset = queryset.filter(id__gte=results_tasks[-1].id).count()
-            if offset == queryset.count():
-                offset = None
+            nxt = self.offset + (self.limit or 10)
+            offset = nxt if nxt < queryset.count() else None
         else:
             offset = 0
         context.update(
