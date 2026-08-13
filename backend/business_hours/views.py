@@ -90,7 +90,11 @@ class BusinessCalendarView(APIView):
             )
         else:
             cal = _get_or_create_default(request.profile.org)
-        serializer = BusinessCalendarSerializer(cal, data=request.data, partial=True)
+        # Full-replacement PUT (bug 11): the settings form submits every
+        # writable field, so require them instead of silently keeping the old
+        # value on an omitted one. No PATCH route exists; partial edits aren't
+        # offered for the calendar.
+        serializer = BusinessCalendarSerializer(cal, data=request.data, partial=False)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         # Re-fetch to include the prefetched holidays in the response.

@@ -150,8 +150,10 @@ class SalesGoalDetailView(APIView):
                 {"error": True, "errors": "Goal not found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        # Full-replacement PUT (bug 11): the goal edit form submits every
+        # writable field, so require them rather than partially updating.
         serializer = SalesGoalCreateSerializer(
-            goal, data=request.data, partial=True, context={"request": request}
+            goal, data=request.data, partial=False, context={"request": request}
         )
         if serializer.is_valid():
             serializer.save()

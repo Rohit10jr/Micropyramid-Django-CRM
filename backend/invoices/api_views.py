@@ -960,8 +960,11 @@ class ProductDetailView(APIView):
         if denied:
             return denied
 
+        # Full-replacement PUT (bug 11): the product form's toPayload always
+        # sends the whole writable set, so require it rather than let a partial
+        # body silently no-op omitted fields.
         serializer = ProductCreateSerializer(
-            product, data=request.data, partial=True, context={"request": request}
+            product, data=request.data, partial=False, context={"request": request}
         )
         if serializer.is_valid():
             product = serializer.save()

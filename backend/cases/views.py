@@ -1348,7 +1348,9 @@ class ReopenPolicyView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         policy = self._get_or_create_policy(request.profile.org)
-        serializer = ReopenPolicySerializer(policy, data=request.data, partial=True)
+        # Full-replacement PUT (bug 11): the reopen-policy form always submits
+        # all four fields, so require them rather than partially updating.
+        serializer = ReopenPolicySerializer(policy, data=request.data, partial=False)
         if not serializer.is_valid():
             return Response(
                 {"error": True, "errors": serializer.errors},
