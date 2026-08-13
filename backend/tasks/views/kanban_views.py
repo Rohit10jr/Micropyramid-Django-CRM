@@ -280,7 +280,14 @@ class TaskMoveView(APIView):
         # Handle stage change
         if "stage_id" in data:
             if data["stage_id"]:
-                stage = get_object_or_404(TaskStage, pk=data["stage_id"], org=org)
+                # Lock the target stage row for the transaction so concurrent
+                # moves into the same stage serialize -- otherwise two moves can
+                # both read count < wip_limit and both commit, busting the limit.
+                stage = get_object_or_404(
+                    TaskStage.objects.select_for_update(),
+                    pk=data["stage_id"],
+                    org=org,
+                )
 
                 # Check WIP limit
                 if stage.wip_limit:
