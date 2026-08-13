@@ -73,7 +73,7 @@ class SolutionSuggestionsView(APIView):
         org = request.profile.org
         case = Case.objects.filter(pk=pk, org=org).first()
         if case is None:
-            return Response({"error": "Case not found"}, status=404)
+            return Response({"error": True, "errors": "Case not found"}, status=404)
 
         try:
             limit = int(request.query_params.get("limit", _DEFAULT_LIMIT))

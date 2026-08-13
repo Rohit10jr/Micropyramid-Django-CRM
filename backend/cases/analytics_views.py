@@ -291,7 +291,9 @@ class AnalyticsExportView(_AnalyticsBaseView):
         bucket = request.query_params.get("bucket")
         fmt = request.query_params.get("fmt", "csv")
         if fmt != "csv":
-            return Response({"error": "only fmt=csv is supported"}, status=400)
+            return Response(
+                {"error": True, "errors": "only fmt=csv is supported"}, status=400
+            )
 
         qs, from_dt, to_dt = _filtered_qs(request)
         try:
