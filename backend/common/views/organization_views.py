@@ -57,7 +57,8 @@ class OrgProfileCreateView(APIView):
                     "message": "New Org is Created.",
                     "org": self.serializer_class(org_obj).data,
                     "status": status.HTTP_201_CREATED,
-                }
+                },
+                status=status.HTTP_201_CREATED,
             )
         return Response(
             {
