@@ -84,6 +84,11 @@ export async function apiRequest(endpoint, options = {}, locals) {
         errorMessage = errorData.detail;
       } else if (errorData.error && typeof errorData.error === 'string') {
         errorMessage = errorData.error;
+      } else if (errorData.errors && typeof errorData.errors === 'string') {
+        // The exception handler and the message->errors sweep both emit a
+        // string `errors` (e.g. {error:true, errors:"Invalid date"}); show it
+        // as-is instead of falling through to the object formatter.
+        errorMessage = errorData.errors;
       } else if (errorData.errors && typeof errorData.errors === 'object') {
         // Handle field-level errors
         const fieldErrors = Object.entries(errorData.errors)
