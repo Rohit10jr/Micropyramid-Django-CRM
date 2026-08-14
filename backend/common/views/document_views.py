@@ -381,23 +381,32 @@ class DocumentDetailView(APIView):
             if params.get("status"):
                 save_kwargs["status"] = params.get("status")
             doc = serializer.save(**save_kwargs)
-            doc.shared_to.clear()
-            if params.get("shared_to"):
-                assinged_to_list = params.get("shared_to")
-                assigned_ids = payload_id_list(assinged_to_list, "shared_to")
-                profiles = Profile.objects.filter(
-                    id__in=assigned_ids, org=request.profile.org, is_active=True
-                )
-                if profiles:
-                    doc.shared_to.add(*profiles)
+            # Only touch the M2M links the caller actually sent. This method is
+            # shared by PUT and PATCH (bug 11 Tier B); a partial PATCH that omits
+            # shared_to/teams (rename-only, file-only) must PRESERVE the existing
+            # links, not clear them. Clearing unconditionally dropped shares on
+            # any partial update.
+            if "shared_to" in params:
+                doc.shared_to.clear()
+                if params.get("shared_to"):
+                    assinged_to_list = params.get("shared_to")
+                    assigned_ids = payload_id_list(assinged_to_list, "shared_to")
+                    profiles = Profile.objects.filter(
+                        id__in=assigned_ids, org=request.profile.org, is_active=True
+                    )
+                    if profiles:
+                        doc.shared_to.add(*profiles)
 
-            doc.teams.clear()
-            if params.get("teams"):
-                teams_list = params.get("teams")
-                team_ids = payload_id_list(teams_list, "teams")
-                teams = Teams.objects.filter(id__in=team_ids, org=request.profile.org)
-                if teams:
-                    doc.teams.add(*teams)
+            if "teams" in params:
+                doc.teams.clear()
+                if params.get("teams"):
+                    teams_list = params.get("teams")
+                    team_ids = payload_id_list(teams_list, "teams")
+                    teams = Teams.objects.filter(
+                        id__in=team_ids, org=request.profile.org
+                    )
+                    if teams:
+                        doc.teams.add(*teams)
             return Response(
                 {"error": False, "message": "Document Updated Successfully"},
                 status=status.HTTP_200_OK,
